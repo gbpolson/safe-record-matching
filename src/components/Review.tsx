@@ -33,7 +33,7 @@ export default function Review() {
       items={list.map((x) => ({ id: x.id, name: x.c.name, note: `${systemName(x.key)}${x.at.kind === 'wrong' ? ', looks wrong' : ''}`, bad: x.at.kind === 'wrong' }))}>
       {now && c ? <>
         <h2>{c.name}</h2>
-        {now.at.kind === 'wrong' ? <ul className="why" data-level="wrong">{[`${now.at.why}.`, ...now.at.reasons].map((r) => <li key={r}>{r}</li>)}</ul> : <p className="why">{recs.length > 1 ? 'No record carries their ID, and two look like them. Take care.' : `${now.at.why}.`}</p>}
+        <p className="why" data-level={now.at.kind}>{now.at.kind === 'wrong' ? now.at.reasons[0] ?? `${now.at.why}.` : recs.length > 1 ? 'Two records look like them. Which one?' : `${now.at.why}.`}</p>
         <div className="wide">{table(recs)}</div>
         <div className="narrow">{recs.map((r) => <div key={r.id}>{table([r])}</div>)}</div>
       </> : null}

@@ -29,7 +29,7 @@ export default function Home() {
         {tip ? <div className="tip" aria-hidden="true"><span style={{ transform: `translate(${tip.x}px, ${tip.y}px)` }}>{tip.text}</span></div> : null}
         <div className="say">
           <h1>One customer. <br />Five systems.</h1>
-          <p>Every system has its own ID for the same customer, and a guess puts one business’s data on another. This links only what it can prove, and asks a person about the rest.</p>
+          <p>This links only what it can prove, and asks a person about the rest.</p>
           <p className="acts"><Link className="btn" href="/break">Try to break it</Link><Link className="btn quiet" href="/customers">See a customer</Link></p>
         </div>
       </section>

@@ -1,11 +1,15 @@
 # One Customer, Five Systems
 
+[← Back to all projects](https://github.com/gbpolson)
+
 **The same customer has five different IDs. This links them without guessing, and catches it when something goes wrong.**
 By Suit Yourself Solutions (Blake Polson).
 
 ### [▶ Open the live demo](https://gbpolson.github.io/safe-record-matching/)
 
-No sign-in. Every business, system and ID in it is made up, and what you change stays in your own browser.
+No sign-in. A short tour shows you around, and what you change stays in your own browser.
+
+> **About this demo.** I built it from scratch for my portfolio, with made-up data. It isn't a production system. There's no code, data or branding from an employer or client in it, and the systems I build for real companies stay private.
 
 ![The home screen: a telephone switchboard with a row for each of five systems, blue cords joining each customer's records, and two red cords in the wrong holes](screenshots/home.png)
 
@@ -38,7 +42,7 @@ The **Break it** page sends in five things that really go wrong between systems.
 | A report hasn't caught up | Somebody hunts for a bug that isn't there | It says "Report is behind", not "wrong" |
 | A script guesses by name | A plumber is linked to a bookshop | Refused, and offered to a person as a suggestion |
 
-![The Break it page after changing an ID: what arrived, what would have happened, what did, and all five links still holding](screenshots/break.png)
+![The Break it page after changing an ID: what would have happened, what did, and all five links still holding](screenshots/break.png)
 
 ## Try this
 

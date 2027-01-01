@@ -7,7 +7,8 @@ import { expect, test, type Page } from '@playwright/test';
 const PAGES = ['', 'customers/', 'review/', 'break/', 'history/'];
 const BREAKS = [['Change an ID', 'Change their ID'], ['Send a wrong answer', 'Send the wrong account'], ['Replay an old sync', 'Run the old sync'], ['Let a report fall behind', 'Add a booking'], ['Guess by name', 'Send the guess']];
 const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
-const open = async (page: Page, path: string) => { await page.goto(`/${path}`); await page.waitForSelector('.app'); };
+/** Everything but the tour's own test starts as somebody who has seen it. */
+const open = async (page: Page, path: string) => { await page.addInitScript(() => localStorage.setItem('safe-record-matching.tour', 'seen')); await page.goto(`/${path}`); await page.waitForSelector('.app'); };
 const check = async (page: Page) => {
   const { violations } = await new AxeBuilder({ page }).withTags(RULES).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => `${n.target} ${n.failureSummary}`).join(' | ')}`)).toEqual([]);
@@ -40,7 +41,7 @@ test('every failure is caught, says so, and fits the screen', async ({ page }) =
   for (const [title, press] of BREAKS) {
     await page.getByRole('button', { name: new RegExp(`^${title}`) }).click();
     await page.getByRole('button', { name: press }).click();
-    await expect(page.getByRole('button', { name: new RegExp(`^${title}`) })).toContainText('Tried, and caught');
+    await expect(page.getByRole('button', { name: new RegExp(`^${title}`) })).toContainText('Caught');
     expect(await spill(page), title).toEqual([0, 0, 0]);
   }
   await page.getByRole('link', { name: 'History' }).click();
@@ -92,5 +93,33 @@ test('any of a customer’s IDs finds them, and a fixed link survives a reload',
   await expect(page.getByRole('row', { name: /Booking app/ })).toContainText('Looks wrong');
   await page.getByRole('row', { name: /Booking app/ }).getByRole('button', { name: /Undo/ }).click();
   await page.reload();
-  await expect(page.getByRole('row', { name: /Booking app/ })).toContainText('Same shared ID');
+  await expect(page.getByRole('row', { name: /Booking app/ })).toContainText('Sure');
+});
+
+for (const colorScheme of ['light', 'dark'] as const) test(`the tour shows a first visitor around, once, ${colorScheme}`, async ({ browser }) => {
+  for (const viewport of [{ width: 1136, height: 582 }, { width: 390, height: 844 }]) {
+    const page = await (await browser.newContext({ colorScheme, viewport, reducedMotion: 'reduce' })).newPage();
+    await page.goto('/');
+    const tour = page.getByRole('dialog');
+    await check(page);
+    await page.getByRole('button', { name: 'Show me' }).click();
+    for (let i = 1; i <= 4; i++) {
+      await expect(tour).toContainText(`${i} of 4`);
+      await expect(tour.getByRole('heading')).toBeFocused();
+      await expect(tour).toBeInViewport({ ratio: 1 });
+      await check(page);
+      await tour.getByRole('button', { name: i < 4 ? 'Next' : 'Done' }).click();
+    }
+    await expect(tour).toHaveCount(0);
+    await page.reload();
+    await page.waitForSelector('.app');
+    await expect(tour).toHaveCount(0);
+    await page.getByRole('button', { name: 'Take the tour' }).click();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Take the tour' })).toBeFocused();
+  }
+});
+
+test('every page has a way back to all the projects', async ({ page }) => {
+  for (const path of PAGES) { await open(page, path); await expect(page.getByRole('link', { name: 'Back to GitHub' })).toHaveAttribute('href', 'https://github.com/gbpolson'); }
 });
