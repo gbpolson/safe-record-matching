@@ -76,7 +76,7 @@ export function cell(s: State, c: Customer, k: OtherKey): Cell {
   }
   if (s.unanswered.includes(`${c.id}|${k}`)) return { kind: 'waiting', why: 'The system didn’t answer. That isn’t the same as no match' };
   const suggestions = suggest(s, c, k);
-  if (suggestions.length) return { kind: 'ask', suggestions, why: 'No record carries their ID. This one is similar, so a person decides' };
+  if (suggestions.length) return { kind: 'ask', suggestions, why: 'No ID match. One looks similar, so a person decides' };
   return { kind: 'none', why: 'Nothing here carries their ID or looks like them' };
 }
 export const grid = (s: State) => s.customers.map((c) => ({ c, cells: OTHERS.map(({ key }) => ({ key, at: cell(s, c, key) })) }));

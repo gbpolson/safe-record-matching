@@ -43,7 +43,7 @@ export const BREAKS: Break[] = [
     } },
   { key: 'name', title: 'Guess by name', button: 'Send the guess', who: idOf('Cedar Hill Plumbing'), system: 'site',
     about: 'Somebody’s script finds a site called Cedar Hill Books and decides it must be Cedar Hill Plumbing.',
-    without: 'Two of three words match, so a name matcher would link a plumber to a bookshop.',
+    without: 'Two of three words match, so a plumber would be linked to a bookshop.',
     run: (s, at) => {
       const id = idOf('Cedar Hill Plumbing'), r = s.records.find((x) => x.system === 'site' && x.id === recordFor('Cedar Hill Plumbing', 'site'))!, a = answer(s, id, 'site', r, at);
       return { state: a.state, arrived: `“${r.name}” for Cedar Hill Plumbing.`, caught: a.took ? 'A person already confirmed this one.' : `Refused. ${a.why}, so a person decides.` };

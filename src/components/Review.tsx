@@ -19,8 +19,8 @@ export default function Review() {
   const c = now?.c, rows: [string, 'name' | 'phone' | 'city' | 'shared'][] = [['Name', 'name'], ['Phone', 'phone'], ['City', 'city'], ['Shared ID', 'shared']];
   const acts = (r: Rec) => !now || !c ? null : now.at.kind === 'wrong'
     ? <button type="button" className="btn" onClick={() => { setPicked(now.id); act((s, t) => undo(s, c.id, now.key, ME, t), `Undone. ${c.name} was matched again by exact ID.`); }}>Undo this link</button>
-    : <><button type="button" className="btn" onClick={() => { setPicked(now.id); act((s, t) => confirm(s, c.id, now.key, r.id, ME, t), `${c.name} is linked to ${r.id}.`); }}>Same business<span className="sr">, link {r.id}</span></button>
-      <button type="button" className="btn quiet" onClick={() => { setPicked(now.id); act((s, t) => reject(s, c.id, now.key, r.id, ME, t), `${r.id} won’t be suggested for ${c.name} again.`); }}>Not them<span className="sr">, {r.id}</span></button></>;
+    : <><button type="button" className="btn" onClick={() => { setPicked(now.id); act((s, t) => confirm(s, c.id, now.key, r.id, ME, t), `${c.name} is linked to ${r.id}.`); }}>Link it<span className="sr">: {r.id}</span></button>
+      <button type="button" className="btn quiet" onClick={() => { setPicked(now.id); act((s, t) => reject(s, c.id, now.key, r.id, ME, t), `${r.id} won’t be suggested for ${c.name} again.`); }}>Not them<span className="sr">: {r.id}</span></button></>;
   // Side by side, or one table each on a phone. Only one of the two is shown.
   const table = (some: Rec[]) => !now || !c ? null : (
     <table className="compare" data-n={some.length}><caption className="sr">{c.name} compared with {some.map((r) => `${r.name}, ${r.id}`).join('; ')}</caption>
@@ -33,7 +33,7 @@ export default function Review() {
       items={list.map((x) => ({ id: x.id, name: x.c.name, note: `${systemName(x.key)}${x.at.kind === 'wrong' ? ', looks wrong' : ''}`, bad: x.at.kind === 'wrong' }))}>
       {now && c ? <>
         <h2>{c.name}</h2>
-        {now.at.kind === 'wrong' ? <ul className="why" data-level="wrong">{[`${now.at.why}.`, ...now.at.reasons].map((r) => <li key={r}>{r}</li>)}</ul> : <p className="why">{now.at.why}.{recs.length > 1 ? ' Two records look like them, so take care.' : ''}</p>}
+        {now.at.kind === 'wrong' ? <ul className="why" data-level="wrong">{[`${now.at.why}.`, ...now.at.reasons].map((r) => <li key={r}>{r}</li>)}</ul> : <p className="why">{recs.length > 1 ? 'No record carries their ID, and two look like them. Take care.' : `${now.at.why}.`}</p>}
         <div className="wide">{table(recs)}</div>
         <div className="narrow">{recs.map((r) => <div key={r.id}>{table([r])}</div>)}</div>
       </> : null}

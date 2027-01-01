@@ -51,7 +51,14 @@ test('every failure is caught, says so, and fits the screen', async ({ page }) =
 test('every review fits too', async ({ page }) => {
   await page.setViewportSize({ width: 1092, height: 580 });
   await open(page, 'review/');
-  for (let i = 0; i < 12; i++) { expect(await spill(page), await page.locator('h2').innerText()).toEqual([0, 0, 0]); await page.getByRole('button', { name: 'Next' }).click(); }
+  for (let i = 0; i < 12; i++) {
+    const name = await page.locator('h2').innerText();
+    expect(await spill(page), name).toEqual([0, 0, 0]);
+    // Nothing may run underneath Previous and Next.
+    const [step, why] = await Promise.all([page.locator('.step').boundingBox(), page.locator('.why').boundingBox()]);
+    expect(why!.y, name).toBeGreaterThanOrEqual(step!.y + step!.height);
+    await page.getByRole('button', { name: 'Next' }).click();
+  }
 });
 
 test('nothing is cut off at 320 wide, which is 400% zoom', async ({ page }) => {
@@ -73,7 +80,7 @@ test('a match can be confirmed with only a keyboard, and focus is not lost', asy
   await expect(page.getByRole('status')).toContainText('The Oak Room was matched again by exact ID');
   await expect(page.locator('h2')).toHaveText('Copper Pot Diner');
   await page.getByRole('button', { name: /Cobalt Cycles/ }).click();
-  await page.getByRole('button', { name: /^Same business/ }).focus();
+  await page.getByRole('button', { name: /^Link it/ }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('status')).toContainText('Cobalt Cycles is linked');
 });
