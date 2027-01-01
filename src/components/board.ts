@@ -1,7 +1,8 @@
 /**
- * A telephone switchboard. Every record is a jack and every link is a cord, so
- * a wrong match is a cord in the wrong hole. A lookup that failed is a cord
- * left hanging, and a lit lamp is somebody waiting for a person.
+ * A telephone switchboard with a row for each system. Every record is a jack,
+ * and every customer is one line of cord running down through all five. A wrong
+ * link is a cord in the wrong hole. A system that didn't answer is a cord left
+ * hanging, and a lit lamp is somebody waiting for a person.
  *
  * It is drawn from the demo's real data: undo a link and its cord is gone.
  *
@@ -12,17 +13,16 @@
 
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { findings, linkOf, standing } from '@/lib/matching';
-import type { State } from '@/lib/types';
+import { grid } from '@/lib/identity';
+import { SYSTEMS, type State } from '@/lib/types';
 
 export type Tip = { x: number; y: number; text: string } | null;
 export type Board = { show: (s: State) => void; stop: () => void };
 
-const COLS = 25, ROWS = 8, STEP = 1.1, BANK = 5.7, INTRO = 3400;
-const WIDE = COLS * STEP + 5, HIGH = 2 * BANK + ROWS * STEP + 2.6, RIGHT = 1.15;
+const COLS = 25, ROWS = 2, BANKS = 5, STEP = 1.1, BANK = 4.15, INTRO = 3400;
+const WIDE = COLS * STEP + 7.4, HIGH = (BANKS - 1) * BANK + ROWS * STEP + 3.4, RIGHT = 2.5;
 const BLUE = '#2f55ff', RED = '#ff2f1c', GREY = '#9097ab', LIT = '#ffffff';
-const LAMP = { linked: '#3d5dff', wrong: RED, review: LIT, waiting: GREY, none: '#3a3d4a' };
-const WORDS = { linked: 'Linked', wrong: 'Linked to the wrong business', review: 'Needs a person', waiting: 'Waiting on a lookup', none: 'No match' };
+const LAMP = { sure: '#3d5dff', wrong: RED, ask: LIT, waiting: GREY, none: '#3a3d4a' };
 
 /** The same "random" every time, so the board does not change between visits. */
 function random(seed: number) {
@@ -46,11 +46,11 @@ export function startBoard(box: HTMLElement, tip: (t: Tip) => void): Board {
   box.append(gl.domElement);
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 
-  const rnd = random(41), order = Array.from({ length: COLS * ROWS }, (_, v) => ({ v, r: rnd() })).sort((a, b) => a.r - b.r).map((x) => x.v);
-  const sway = order.map(() => [rnd() - 0.5, rnd(), rnd()]);
-  const at = (n: number, bank: 0 | 1) => {
-    const hole = order[n % order.length];
-    return new T.Vector3(((hole % COLS) - (COLS - 1) / 2) * STEP + RIGHT, ((ROWS - 1) / 2 - Math.floor(hole / COLS)) * STEP + (bank ? -BANK : BANK), 0);
+  const rnd = random(41), orders = Array.from({ length: BANKS }, () => Array.from({ length: COLS * ROWS }, (_, v) => ({ v, r: rnd() })).sort((a, b) => a.r - b.r).map((x) => x.v));
+  const sway = Array.from({ length: 251 }, () => [rnd() - 0.5, rnd(), rnd()]);
+  const at = (n: number, bank: number) => {
+    const hole = orders[bank][n % (COLS * ROWS)];
+    return new T.Vector3(((hole % COLS) - (COLS - 1) / 2) * STEP + RIGHT, ((ROWS - 1) / 2 - Math.floor(hole / COLS)) * STEP + ((BANKS - 1) / 2 - bank) * BANK + 0.5, 0);
   };
 
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(26, 1, 1, 200), grow = { value: 0 };
@@ -76,21 +76,19 @@ export function startBoard(box: HTMLElement, tip: (t: Tip) => void): Board {
     scene.add(screw);
   }
   const font = getComputedStyle(box).fontFamily;
-  ['System A', 'System B'].forEach((text, bank) => {
+  SYSTEMS.forEach(({ name: text }, bank) => {
     const c = document.createElement('canvas'), g = c.getContext('2d')!;
-    c.width = 1024; c.height = 128;
-    g.fillStyle = LIT; g.fillRect(0, 0, 1024, 128);
-    g.fillStyle = '#16171d'; g.font = `800 84px ${font}`; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(text, 512, 70);
+    c.width = 1024; c.height = 256;
+    g.fillStyle = LIT; g.fillRect(0, 0, 1024, 256);
+    g.fillStyle = '#16171d'; g.font = `700 116px ${font}`; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(text, 512, 134, 960);
     const map = new T.CanvasTexture(c);
     map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8;
-    const plate = new T.Mesh(new T.PlaneGeometry(ROWS * STEP, (ROWS * STEP) / 8), new T.MeshBasicMaterial({ map }));
-    // Up the side, where no cord hangs in front of it.
-    plate.rotation.z = Math.PI / 2;
-    plate.position.set(-WIDE / 2 + 1.75, bank ? -BANK : BANK, 0.03);
+    const plate = new T.Mesh(new T.PlaneGeometry(5, 1.25), new T.MeshBasicMaterial({ map }));
+    plate.position.set(-WIDE / 2 + 3.3, ((BANKS - 1) / 2 - bank) * BANK + 0.5, 0.03);
     scene.add(plate);
   });
 
-  let parts = new T.Group(), lamps: T.InstancedMesh[] = [], names: string[][] = [], now = false;
+  let parts = new T.Group(), names: string[][] = [], now = false;
   scene.add(parts);
   const put = new T.Object3D(), tint = new T.Color();
   const many = (g: T.BufferGeometry, m: T.Material, spots: T.Vector3[], color?: (i: number) => string, shadow = false) => {
@@ -127,42 +125,44 @@ export function startBoard(box: HTMLElement, tip: (t: Tip) => void): Board {
     scene.remove(parts);
     parts = new T.Group();
     scene.add(parts);
-    lamps = [];
   }
 
   function build(s: State) {
     clear();
-    const bad = new Set(findings(s).filter((f) => f.level === 'wrong').map((f) => f.link.customerId));
-    const kindA = s.customers.map((c) => (bad.has(c.id) ? 'wrong' : standing(s, c).kind) as keyof typeof LAMP);
-    const index = new Map(s.accounts.map((a, i) => [a.id, i]));
-    const kindB = s.accounts.map(() => 'none' as keyof typeof LAMP);
+    const all = grid(s), where = new Map(s.records.map((r) => [`${r.system}|${r.id}`, 0]));
+    SYSTEMS.slice(1).forEach(({ key }) => s.records.filter((r) => r.system === key).forEach((r, i) => where.set(`${key}|${r.id}`, i)));
+    const kinds: (keyof typeof LAMP)[][] = [all.map(({ cells }) => (['wrong', 'ask', 'waiting'] as const).find((k) => cells.some((x) => x.at.kind === k)) ?? 'sure')];
+    names = [all.map(({ c, cells }) => `${c.name}: ${cells.filter((x) => x.at.kind === 'sure').length} of 4 linked`)];
+    SYSTEMS.slice(1).forEach(({ key }) => { const mine = s.records.filter((r) => r.system === key); kinds.push(mine.map(() => 'none')); names.push(mine.map((r) => `${r.name}, ${r.id}`)); });
     const good: T.Curve<T.Vector3>[] = [], wrong: typeof good = [], loose: typeof good = [];
     const plugs: T.Vector3[] = [], plugColor: string[] = [];
     const plug = (p: T.Vector3, color: string) => { plugs.push(p.clone().setZ(0.5)); plugColor.push(color); };
-    s.customers.forEach((c, i) => {
-      const l = linkOf(s, c.id), a = at(i, 0).setZ(0.9), [x, y, z] = sway[i];
-      if (l) {
-        const n = index.get(l.accountId)!, b = at(n, 1).setZ(0.9), isBad = bad.has(c.id);
-        kindB[n] = isBad ? 'wrong' : 'linked';
-        const out = isBad ? 6.6 : 2.4 + z * 2.2;
-        (isBad ? wrong : good).push(new T.CubicBezierCurve3(a, new T.Vector3(a.x + x, a.y - 1 - y * 2, out), new T.Vector3(b.x + x * 2, b.y - 2.5 - y * 4, out), b));
-        plug(a, isBad ? RED : BLUE); plug(b, isBad ? RED : BLUE);
-      } else if (s.waiting[c.id]) {
-        const end = new T.Vector3(a.x + x * 2, a.y - 5 - y * 2, 3.4);
-        loose.push(new T.CubicBezierCurve3(a, new T.Vector3(a.x, a.y - 0.4, 3.6), new T.Vector3(a.x + x, a.y - 2, 3.8), end));
-        plug(a, GREY);
-      }
+    // One customer is one line, running down through every system that has them.
+    all.forEach(({ cells }, i) => {
+      let from = at(i, 0).setZ(0.9);
+      cells.forEach(({ key, at: cell }, k) => {
+        const [x, y, z] = sway[(i * 5 + k) % sway.length];
+        if (cell.kind === 'sure' || cell.kind === 'wrong') {
+          const n = where.get(`${key}|${cell.record.id}`)!, to = at(n, k + 1).setZ(0.9), bad = cell.kind === 'wrong', out = bad ? 5.4 : 1.6 + z * 1.5;
+          kinds[k + 1][n] = cell.kind;
+          (bad ? wrong : good).push(new T.CubicBezierCurve3(from, new T.Vector3(from.x + x, from.y - 1 - y, out), new T.Vector3(to.x + x * 1.5, to.y - 1.2 - y * 1.6, out), to));
+          plug(from, bad ? RED : BLUE); plug(to, bad ? RED : BLUE);
+          from = to;
+        } else if (cell.kind === 'waiting') {
+          loose.push(new T.CubicBezierCurve3(from, new T.Vector3(from.x, from.y - 0.4, 3.2), new T.Vector3(from.x + x, from.y - 1.2, 3.4), new T.Vector3(from.x + x * 2, from.y - 2.6 - y, 3)));
+          plug(from, GREY);
+        }
+      });
     });
-    names = [s.customers.map((c, i) => `${c.name}. ${WORDS[kindA[i]]}`), s.accounts.map((a) => a.name)];
     const metal = () => new T.MeshStandardMaterial({ color: '#c4c7d1', metalness: 0.45, roughness: 0.4 });
-    for (const bank of [0, 1] as const) {
-      const rows = bank ? kindB : kindA, spots = rows.map((_, i) => at(i, bank));
+    kinds.forEach((row, bank) => {
+      const spots = row.map((_, i) => at(i, bank));
       many(new T.TorusGeometry(0.25, 0.075, 8, 20), metal(), spots.map((p) => p.clone().setZ(0.06)));
       many(new T.CircleGeometry(0.22, 16), new T.MeshBasicMaterial({ color: '#05060a' }), spots.map((p) => p.clone().setZ(0.02)));
-      lamps[bank] = many(new T.SphereGeometry(0.115, 12, 8), new T.MeshBasicMaterial(), spots.map((p) => p.clone().add(new T.Vector3(0.36, 0.38, 0.05))), (i) => LAMP[rows[i]]);
-    }
+      many(new T.SphereGeometry(0.115, 12, 8), new T.MeshBasicMaterial(), spots.map((p) => p.clone().add(new T.Vector3(0.36, 0.38, 0.05))), (i) => LAMP[row[i]]);
+    });
     // The ones waiting for a person are lit, and glow a little.
-    const calling = kindA.flatMap((k, i) => (k === 'review' ? [at(i, 0)] : []));
+    const calling = kinds[0].flatMap((k, i) => (k === 'ask' ? [at(i, 0)] : []));
     if (calling.length) {
       many(new T.CircleGeometry(0.34, 20), new T.MeshBasicMaterial({ color: LIT }), calling.map((p) => p.clone().setZ(0.03)));
       many(new T.CircleGeometry(0.62, 24), new T.MeshBasicMaterial({ color: LIT, transparent: true, opacity: 0.22, depthWrite: false }), calling.map((p) => p.clone().setZ(0.015)));
@@ -210,7 +210,7 @@ export function startBoard(box: HTMLElement, tip: (t: Tip) => void): Board {
     // Whichever jack is nearest to where the pointer meets the board.
     const on = (e.target as Element).closest('a, button, h1, p') ? undefined : ray.intersectObject(face)[0]?.point;
     let best: Tip = null, near = 0.5;
-    if (on) for (const bank of [0, 1] as const) names[bank]?.forEach((text, i) => { const d = v.copy(at(i, bank)).sub(on).setZ(0).length(); if (d < near) { near = d; best = { x, y, text }; } });
+    if (on) names.forEach((row, bank) => row.forEach((text, i) => { const d = v.copy(at(i, bank)).sub(on).setZ(0).length(); if (d < near) { near = d; best = { x, y, text }; } }));
     tip(best);
   }
   const leave = () => tip(null);

@@ -32,7 +32,7 @@ footer { font-size: 16px; min-height: 52px; padding-block: 3px; border-top: 1px 
 .hero { position: relative; overflow: hidden; display: flex; align-items: center; min-height: 340px; padding: 16px clamp(20px, 4vw, 56px) 24px; background: radial-gradient(circle at 72% 45%, var(--far), var(--air) 62%); }
 .board { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s; } .board[data-up] { opacity: 1; } .board canvas { display: block; }
 .say { position: relative; width: 46vw; }
-.say h1 { font-size: clamp(42px, 5.5vw, 108px); } .say p { margin-top: clamp(14px, 2.4vh, 26px); font-size: clamp(17px, 1.45vw, 22px); max-width: 27em; } .say .acts { margin-top: clamp(18px, 3vh, 34px); }
+.say h1 { font-size: clamp(40px, 4.7vw, 96px); } .say p { margin-top: clamp(14px, 2.4vh, 26px); font-size: clamp(17px, 1.45vw, 22px); max-width: 27em; } .say .acts { margin-top: clamp(18px, 3vh, 34px); }
 .tip { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .tip span { position: absolute; top: 0; left: 0; margin: 18px 0 0 14px; padding: 7px 12px; border-radius: 6px; background: #fff; color: #12141c; font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 8px 24px rgb(10 11 20 / 0.35); }
 .stats { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--panel); color: #fff; }
 .stats li + li { border-left: 1px solid #434653; }
@@ -59,6 +59,17 @@ table { width: 100%; border-collapse: collapse; } th, td { text-align: left; }
 .compare tbody :is(th, td) { padding: 6px 16px 6px 0; border-top: 1px solid var(--rule); } .compare tbody td { font-size: clamp(17px, 1.5vw, 24px); font-weight: 600; line-height: 1.25; } .compare :is(td, th):nth-child(n + 3) { padding-left: 16px; border-left: 1px solid var(--rule); } .compare thead :nth-child(n + 3), .compare tfoot :nth-child(n + 3) { border-left: 1px solid var(--rule); } .compare tfoot td { padding-top: 12px; border-top: 1px solid var(--rule); vertical-align: top; } .compare tfoot td:nth-child(-n + 2) { border-top: 1px solid var(--rule); }
 .how { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; font-size: 15px; font-weight: 700; white-space: nowrap; color: var(--soft); } .how i { font-style: normal; } .how[data-how=Same] { color: var(--ok); } .how[data-how=Different] { color: var(--bad); }
 
+/* ---------- one customer in five systems ---------- */
+.tools { display: grid; gap: 8px; padding: 0 16px 12px clamp(20px, 4vw, 56px); } .tools input, .tools select { width: 100%; min-height: 44px; margin: 0; padding: 0 12px; border: 2px solid #a4a7b6; border-radius: 6px; background: #12141c; color: #fff; font: inherit; } .tools ::placeholder { color: #cfd1db; opacity: 1; }
+.cross th, .cross td { padding: clamp(6px, 1.3vh, 14px) 16px clamp(6px, 1.3vh, 14px) 0; border-bottom: 1px solid var(--rule); vertical-align: middle; } .cross thead th { padding-block: 6px; font-size: 15px; font-weight: 400; color: var(--soft); } .cross tbody th { font-size: clamp(17px, 1.3vw, 21px); } .cross .id, .cross tbody th { white-space: nowrap; } .cross small { white-space: normal; } .cross .id { font-weight: 700; font-size: clamp(17px, 1.3vw, 21px); } .cross small { display: block; font-size: 15px; font-weight: 400; color: var(--soft); } .cross .how { margin: 0; } .cross .link { min-height: 28px; padding: 0; } .cross [data-k=wrong] > * { background: var(--bad-bg); } .cross [data-k=wrong] > :first-child { box-shadow: inset 5px 0 var(--bad); padding-left: 14px; }
+.how[data-how=sure] { color: var(--ok); } .how[data-how=wrong] { color: var(--bad); } .how[data-how=ask] { color: var(--ink); }
+.fact { margin-top: clamp(10px, 2vh, 22px); } .fact [data-ok] { color: var(--ok); }
+.ask-it { display: flex; align-items: center; justify-content: space-between; gap: 12px 32px; margin: clamp(8px, 2vh, 20px) 0 0; } .ask-it .why { margin: 0; } .ask-it .btn { flex: none; }
+.breaking .cross th, .breaking .cross td { padding-block: clamp(2px, 0.9vh, 10px); } .breaking .cross small { display: inline; margin-left: 8px; }
+.work h3 { margin: clamp(10px, 2.2vh, 26px) 0 2px; font-size: 20px; letter-spacing: -0.02em; }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: clamp(10px, 2vh, 22px) 0 0; } .trio div { padding: clamp(8px, 1.5vh, 16px) 16px; border-radius: 6px; background: var(--air); } .trio dt { font-weight: 800; } .trio dd { margin: 2px 0 0; } .trio [data-bad] { background: var(--bad-bg); } .trio [data-bad] dt { color: var(--bad); } .trio [data-good] { background: #1f3bd1; color: #fff; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-left: auto; } .check input { width: 22px; min-height: 22px; margin: 0; accent-color: var(--call); } [data-kind=caught] td:nth-child(3) { font-weight: 700; color: var(--bad); }
+
 /* ---------- history ---------- */
 .history { display: flex; flex-direction: column; }
 .history .top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 32px; padding: 18px clamp(20px, 4vw, 56px); } .history h1 { font-size: clamp(34px, 3.6vw, 52px); }
@@ -71,25 +82,29 @@ label { font-weight: 600; } input { display: block; width: min(420px, 100%); min
 @media (min-width: 900px) and (min-height: 540px) {
   .app { height: 100vh; height: 100svh; } .said p { text-align: right; }
 }
-@media (min-width: 900px) and (max-height: 680px) { .compare tbody :is(th, td) { padding-block: 4px; } .compare tbody td { font-size: 17px; } .work h2 { font-size: 32px; } .btn { min-height: 44px; } .side h1 { padding-block: 16px 12px; font-size: 32px; } .side button { padding-block: 7px; } .say h1 { font-size: clamp(42px, 5.3vw, 68px); } .history .top { padding-block: 12px; } }
+@media (min-width: 900px) and (max-height: 680px) { .breaking :is(.cross th, .cross td) { padding-block: 1px; } .breaking h3 { margin-top: 8px; } .trio { margin-top: 8px; } .trio div { padding: 6px 14px; } .work { padding-block: 12px; } .compare tbody :is(th, td) { padding-block: 4px; } .compare tbody td { font-size: 17px; } .work h2 { font-size: 32px; } .btn { min-height: 44px; } .side h1 { padding-block: 16px 12px; font-size: 32px; } .side button { padding-block: 7px; } .say h1 { font-size: clamp(40px, 4.9vw, 62px); } .history .top { padding-block: 12px; } }
 @media (min-width: 900px) and (max-width: 1300px) {
-  .desk { grid-template-columns: 246px minmax(0, 1fr); } .side h1, .side button { padding-inline: 24px 12px; }
+  .trio dd { font-size: 16px; line-height: 1.35; } .cross th, .cross td { padding-right: 10px; } .cross :is(tbody th, .id), .cross td { font-size: 16px; line-height: 1.3; } .breaking .cross .link, .breaking .cross small { min-height: 0; line-height: 1.2; }
+  .desk { grid-template-columns: 246px minmax(0, 1fr); } .tools { padding-inline: 24px 12px; } .side h1, .side button { padding-inline: 24px 12px; } .side h1 { font-size: 28px; white-space: nowrap; }
   .compare[data-n='3'] tr > :first-child { width: 84px; } .compare[data-n='3'] .acts { gap: 4px; } .compare[data-n='3'] tfoot td { padding-top: 6px; } .compare[data-n='3'] .btn { padding: 0 9px; min-height: 40px; font-size: 16px; } .compare[data-n='3'] tbody :is(th, td) { padding-right: 6px; } .compare[data-n='3'] :is(td, th):nth-child(n + 3) { padding-left: 10px; } .compare[data-n='3'] .how { display: flex; margin: 0; line-height: 1.15; }
 }
 @media (max-width: 899px) {
   html { scroll-padding-bottom: 90px; }
-  header { padding-block: 12px 8px; } header p span { display: inline-block; }
+  header { padding-block: 12px 8px; } nav { flex-wrap: wrap; } header p span { display: inline-block; }
   .hero { display: block; min-height: 0; padding-block: 20px 0; background: linear-gradient(var(--air) 50%, var(--far)); } .say { width: auto; } .say h1 { font-size: clamp(42px, 12vw, 84px); }
   .board { position: relative; inset: auto; height: 62vw; max-height: 460px; margin: 8px calc(-1 * clamp(20px, 4vw, 56px)) 0; } .hero { display: flex; flex-direction: column; align-items: stretch; } .say { order: -1; } .tip { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .tip span { position: absolute; top: 0; left: 0; margin: 18px 0 0 14px; padding: 7px 12px; border-radius: 6px; background: #fff; color: #12141c; font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 8px 24px rgb(10 11 20 / 0.35); }
   .stats { grid-template-columns: 1fr 1fr; } .stats li { border-left: 0; border-top: 1px solid #434653; } .stats li:first-child { grid-column: 1 / -1; }
   .desk { grid-template-columns: minmax(0, 1fr); } .side ul { max-height: 190px; } .side h1 { padding-block: 16px 12px; } .work { overflow: visible; } .work h2 { padding: 0; margin-top: 12px; } .step { position: static; }
+  .trio { grid-template-columns: 1fr; } .ask-it { display: block; } .ask-it .btn { margin-top: 14px; } .check { margin: 0; }
   footer { padding-block: 8px; } .said { display: none; } .said[data-on] { display: flex; flex-wrap: wrap; order: -1; flex: 1 0 100%; position: sticky; bottom: 0; justify-content: flex-start; }
   .app:has(.said[data-on]) footer { position: sticky; bottom: 0; z-index: 5; } .app:has(.said[data-on]) footer > :not(.said) { display: none; }
   dialog { padding: 20px; } dialog li { grid-template-columns: 1fr; }
 }
 @media (max-width: 380px) { nav { gap: 0; } nav a { padding: 0 10px; } nav { margin-inline: -10px; } }
 @media (max-width: 640px) {
-  .wide { display: none; } .narrow { display: block; } .compare { margin-bottom: 28px; } .compare tr > :first-child { width: 66px; font-size: 15px; } .compare tbody :is(th, td) { padding: 9px 8px 9px 0; } .compare :is(td, th):nth-child(n + 3) { padding-left: 10px; } .compare tfoot tr { display: flex; } .compare tfoot td:nth-child(-n + 2) { display: none; } .compare tfoot td:last-child { border-left: 0; padding-left: 0; } .how { display: flex; margin-left: 0; }
+  .wide { display: none; } .narrow { display: block; }
+  .cross, .cross tbody, .cross tr, .cross th, .cross td, .history table, .history tbody, .history tr, .history td { display: block; } .cross thead, .history thead { position: absolute; clip-path: inset(50%); } .cross tr { padding: 10px 0; border-bottom: 1px solid var(--rule); } .cross th, .cross td { border: 0; padding: 0; } .cross small { display: inline; margin-left: 6px; } .cross [data-k=wrong] { background: var(--bad-bg); padding-inline: 12px; } .history tr { padding: 10px 20px; border-bottom: 1px solid var(--rule); } .history td, .history tr > :first-child { border: 0; height: auto; padding: 0; }
+  .compare { margin-bottom: 28px; } .compare tr > :first-child { width: 66px; font-size: 15px; } .compare tbody :is(th, td) { padding: 9px 8px 9px 0; } .compare :is(td, th):nth-child(n + 3) { padding-left: 10px; } .compare tfoot tr { display: flex; } .compare tfoot td:nth-child(-n + 2) { display: none; } .compare tfoot td:last-child { border-left: 0; padding-left: 0; } .how { display: flex; margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media (forced-colors: active) { .side [aria-current], nav a[aria-current] { outline: 2px solid Highlight; outline-offset: -4px; } .stats span::before { forced-color-adjust: none; } }

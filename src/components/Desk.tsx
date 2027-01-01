@@ -5,7 +5,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 export type Item = { id: string; name: string; note: string; bad?: boolean };
 
 /** A list on the left and the one being worked on beside it, all on one screen. */
-export default function Desk({ title, left, items, current, pick, done, children }: { title: string; left: string; items: Item[]; current: string; pick: (id: string) => void; done: string; children: ReactNode }) {
+export default function Desk({ title, left, items, current, pick, done, tools, children }: { title: string; left: string; items: Item[]; current: string; pick: (id: string) => void; done: string; tools?: ReactNode; children: ReactNode }) {
   const list = useRef<HTMLUListElement>(null), work = useRef<HTMLDivElement>(null), before = useRef(current);
   const go = (by: number) => pick(items[(at + by + items.length) % items.length].id);
   const at = items.findIndex((x) => x.id === current);
@@ -26,6 +26,7 @@ export default function Desk({ title, left, items, current, pick, done, children
       <div className="side">
         <h1>{title} <small>{left}</small></h1>
         {items.length ? <a className="skip" href="#work">Skip the list</a> : null}
+        {tools ? <div className="tools">{tools}</div> : null}
         <ul ref={list}>{items.map((x) => (
           <li key={x.id}><button type="button" aria-current={x.id === current || undefined} onClick={() => pick(x.id)}><b>{x.name}</b> <span data-bad={x.bad || undefined}>{x.note}</span></button></li>
         ))}</ul>

@@ -4,24 +4,25 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-const PAGES = ['', 'review/', 'audit/', 'history/'];
+const PAGES = ['', 'customers/', 'review/', 'break/', 'history/'];
+const BREAKS = [['Change an ID', 'Change their ID'], ['Send a wrong answer', 'Send the wrong account'], ['Replay an old sync', 'Run the old sync'], ['Let a report fall behind', 'Add a booking'], ['Guess by name', 'Send the guess']];
 const RULES = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 const open = async (page: Page, path: string) => { await page.goto(`/${path}`); await page.waitForSelector('.app'); };
 const check = async (page: Page) => {
   const { violations } = await new AxeBuilder({ page }).withTags(RULES).analyze();
-  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => `${n.target} ${n.failureSummary}`).join(' | ')}`)).toEqual([]);
+  expect(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => `${n.target} ${n.failureSummary}`).join(' | ')}`)).toEqual([]);
 };
+const spill = (page: Page) => page.evaluate(() => { const e = document.documentElement, w = document.querySelector('.work'); return [e.scrollWidth - innerWidth, e.scrollHeight - innerHeight, w ? w.scrollHeight - w.clientHeight : 0]; });
 
 for (const colorScheme of ['light', 'dark'] as const) for (const [width, height] of [[1440, 820], [390, 844]]) {
   test(`axe finds nothing, ${colorScheme}, ${width} wide`, async ({ browser }) => {
     const page = await (await browser.newContext({ colorScheme, viewport: { width, height } })).newPage();
     for (const path of PAGES) { await open(page, path); await check(page); }
-    await open(page, '');
-    await page.getByRole('button', { name: /Waiting on a lookup/ }).click();
+    await open(page, 'break/');
+    await page.getByRole('button', { name: 'Change their ID' }).click();
     await check(page);
-    await open(page, 'audit/');
-    await page.getByRole('button', { name: 'Undo this link' }).click();
-    await expect(page.getByRole('status')).toContainText('no longer linked');
+    await open(page, 'review/');
+    await page.getByRole('button', { name: /Maple Street Bakery/ }).click();
     await check(page);
   });
 }
@@ -29,35 +30,36 @@ for (const colorScheme of ['light', 'dark'] as const) for (const [width, height]
 test('each task fits one screen, with no page to scroll', async ({ page }) => {
   for (const size of [{ width: 1440, height: 820 }, { width: 1092, height: 580 }, { width: 1920, height: 1080 }]) {
     await page.setViewportSize(size);
-    for (const path of PAGES) {
-      await open(page, path);
-      const over = await page.evaluate(() => {
-        const e = document.documentElement, w = document.querySelector('.work');
-        return [e.scrollWidth - innerWidth, e.scrollHeight - innerHeight, w ? w.scrollHeight - w.clientHeight : 0];
-      });
-      expect(over, `${path} at ${size.width}`).toEqual([0, 0, 0]);
-    }
+    for (const path of PAGES) { await open(page, path); expect(await spill(page), `${path} at ${size.width}`).toEqual([0, 0, 0]); }
   }
 });
 
-test('every one of the 40 reviews fits too', async ({ page }) => {
+test('every failure is caught, says so, and fits the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1092, height: 580 });
+  await open(page, 'break/');
+  for (const [title, press] of BREAKS) {
+    await page.getByRole('button', { name: new RegExp(`^${title}`) }).click();
+    await page.getByRole('button', { name: press }).click();
+    await expect(page.getByRole('button', { name: new RegExp(`^${title}`) })).toContainText('Tried, and caught');
+    expect(await spill(page), title).toEqual([0, 0, 0]);
+  }
+  await page.getByRole('link', { name: 'History' }).click();
+  await page.getByLabel('Only what was caught').check();
+  await expect(page.getByRole('row')).toHaveCount(1 + 3 + 1 + 1);
+});
+
+test('every review fits too', async ({ page }) => {
   await page.setViewportSize({ width: 1092, height: 580 });
   await open(page, 'review/');
-  for (let i = 0; i < 40; i++) {
-    expect(await page.locator('.work').evaluate((w) => w.scrollHeight - w.clientHeight), await page.locator('h2').innerText()).toBeLessThanOrEqual(0);
-    await page.getByRole('button', { name: 'Next' }).click();
-  }
+  for (let i = 0; i < 12; i++) { expect(await spill(page), await page.locator('h2').innerText()).toEqual([0, 0, 0]); await page.getByRole('button', { name: 'Next' }).click(); }
 });
 
 test('nothing is cut off at 320 wide, which is 400% zoom', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of ['', 'review/', 'audit/']) {
-    await open(page, path);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
-  }
+  for (const path of PAGES) { await open(page, path); expect((await spill(page))[0], path).toBeLessThanOrEqual(0); }
 });
 
-test('a match can be approved with only a keyboard, and focus is not lost', async ({ page }) => {
+test('a match can be confirmed with only a keyboard, and focus is not lost', async ({ page }) => {
   await open(page, 'review/');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to the page' })).toBeFocused();
@@ -66,28 +68,22 @@ test('a match can be approved with only a keyboard, and focus is not lost', asyn
   await expect(page.getByRole('link', { name: 'Skip the list' })).toBeFocused();
   await page.keyboard.press('Enter');
   for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Approve A-5150' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Undo this link' })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('status')).toHaveText('Maple Street Bakery is linked to A-5150.');
-  await expect(page.locator('#work')).toBeFocused();
+  await expect(page.getByRole('status')).toContainText('The Oak Room was matched again by exact ID');
+  await expect(page.locator('h2')).toHaveText('Copper Pot Diner');
+  await page.getByRole('button', { name: /Cobalt Cycles/ }).click();
+  await page.getByRole('button', { name: /^Same business/ }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('status')).toContainText('Cobalt Cycles is linked');
 });
 
-test('the list of waiting lookups closes with Escape and gives focus back', async ({ page }) => {
-  await open(page, '');
-  const opener = page.getByRole('button', { name: /Waiting on a lookup/ });
-  await opener.focus();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(opener).toBeFocused();
-});
-
-test('undoing the wrong link and running again puts both businesses right', async ({ page }) => {
-  await open(page, 'audit/');
-  await page.getByRole('button', { name: 'Undo this link' }).click();
-  await page.getByRole('button', { name: 'Run matching again' }).click();
-  await page.getByRole('link', { name: 'History' }).click();
-  await page.getByRole('searchbox').fill('oak room');
-  await expect(page.getByRole('row', { name: /Linked by exact ID Oak Room Supply C-1142 A-5142/ })).toBeVisible();
-  await expect(page.getByRole('row', { name: /Linked by exact ID The Oak Room C-1141 A-5141/ })).toBeVisible();
+test('any of a customer’s IDs finds them, and a fixed link survives a reload', async ({ page }) => {
+  await open(page, 'customers/');
+  await page.getByRole('searchbox').fill('site-8300');
+  await expect(page.locator('h2')).toHaveText('The Oak Room');
+  await expect(page.getByRole('row', { name: /Booking app/ })).toContainText('Looks wrong');
+  await page.getByRole('row', { name: /Booking app/ }).getByRole('button', { name: /Undo/ }).click();
+  await page.reload();
+  await expect(page.getByRole('row', { name: /Booking app/ })).toContainText('Same shared ID');
 });

@@ -1,92 +1,52 @@
 /**
- * Everybody in here is invented. The same data comes out every time, so the
- * tests and the demo agree. Phone numbers use 555-01xx, which is set aside for
- * fiction.
+ * Everybody in here is invented, and so are the five systems and their IDs. The
+ * same data comes out every time. Phone numbers use 555-01xx, which is set
+ * aside for fiction.
  */
+import { note, runMatching } from './identity';
+import { OTHERS, type Customer, type Link, type OtherKey, type Rec, type State } from './types';
 
-import { runMatching } from './matching';
-import type { Account, Customer, Link, Lookup, State } from './types';
-
-const FIRST = ['Amber', 'Birchwood', 'Copper', 'Driftwood', 'Elmhurst', 'Fernhill', 'Granite', 'Hazel', 'Ivory', 'Juniper', 'Kingfisher', 'Larkspur', 'Meadow', 'Northwind', 'Orchard', 'Pinnacle', 'Quartz', 'Rosewood', 'Silverleaf', 'Thistle'];
-const SECOND = ['Dental', 'Plumbing', 'Landscaping', 'Auto Repair', 'Bakery', 'Roofing', 'Veterinary', 'Electric', 'Flooring', 'Fitness'];
-const CITIES = ['Fairview', 'Millbrook', 'Ashford', 'Cedar Falls Park', 'Lakemont', 'Easton Ridge'];
-const phone = (n: number) => `(${200 + Math.floor(n / 100)}) 555-01${String(n % 100).padStart(2, '0')}`;
-const city = (n: number) => CITIES[n % CITIES.length];
-const cid = (n: number) => `C-${1001 + n}`;
-const aid = (n: number) => `A-${5001 + n}`;
-
+const NAMES = ['The Oak Room', 'Oak Room Supply', 'Lantern Books', 'Copper Pot Diner', 'Copper Pot Wholesale', 'Saltmarsh Kayaks', 'Maple Street Bakery', 'Birchwood Dental', 'Hazel & Finch Salon', 'Northwind Roofing', 'Kingfisher Pools', 'Silverleaf Spa', 'Pinnacle Fitness', 'Orchard Lane Vets', 'Granite Auto Repair', 'Thistle Florist', 'Ember Coffee', 'Quarry Climbing Gym', 'Rosewood Interiors', 'Driftwood Surf Shop', 'Juniper Yoga', 'Meadowlark Daycare', 'Ivory Piano Studio', 'Larkspur Landscaping', 'Fernbank Tutoring', 'Cobalt Cycles', 'Redbrick Barbers', 'Willow Creek Kennels', 'Stonegate Pharmacy', 'Bluebird Travel', 'Amber Electric', 'Harborview Hotel', 'Foxtail Photography', 'Cedar Hill Plumbing', 'Goldfinch Jewelers', 'Tamarack Tile', 'Wren House Inn', 'Saffron Table', 'Nutmeg Catering', 'Peregrine Movers', 'Umber Pottery', 'Zephyr Sailing', 'Indigo Dance', 'Kettle Corner', 'Moss Garden Center', 'Velvet Lane Tailors', 'Hickory Smokehouse', 'Yellow Door Studio'];
+const CITIES = ['Fairview', 'Millbrook', 'Ashford', 'Lakemont', 'Easton Ridge'];
+const ID: Record<OtherKey, (n: number) => string> = {
+  booking: (n) => `bk-${(n * 7919 + 60961).toString(36).slice(-4)}`, site: (n) => `site-${8300 + n * 7}`, listing: (n) => `PL${(n * 104729 + 700001).toString(36).toUpperCase().slice(-5)}`, help: (n) => `#${55120 + n * 3}`,
+};
 const STARTED = '2026-11-02T15:00:00.000Z';
+const at = (name: string) => NAMES.indexOf(name);
+export const idOf = (name: string) => `C-${1001 + at(name)}`;
+export const recordFor = (name: string, k: OtherKey) => ID[k](at(name));
 
-/** Account IDs System B times out on, and how many times before it answers. */
-const SLOW: Record<string, number> = { [aid(7)]: 1, [aid(23)]: 1, [aid(41)]: 1, [aid(66)]: 2, [aid(90)]: 1, [aid(112)]: 2 };
+/** Records that lost the shared ID somewhere. What they say instead. */
+const LOST: [string, OtherKey, Partial<Rec>][] = [
+  ['Maple Street Bakery', 'site', {}], ['Hazel & Finch Salon', 'listing', { name: 'Hazel and Finch Hair' }], ['Cobalt Cycles', 'help', { name: 'Cobalt Cycles & Repair' }],
+  ['Willow Creek Kennels', 'booking', {}], ['Foxtail Photography', 'site', { name: 'Foxtail Photo' }], ['Moss Garden Center', 'listing', { phone: '(212) 555-0190' }],
+  ['Peregrine Movers', 'help', {}], ['Harborview Hotel', 'listing', { name: 'Harborview Hotel & Suites' }],
+  // Not them at all. It only looks that way.
+  ['Cedar Hill Plumbing', 'site', { name: 'Cedar Hill Books', phone: '(212) 555-0171', city: 'Easton Ridge' }], ['Amber Electric', 'help', { name: 'Amber Electric Guitars', phone: '(212) 555-0182', city: 'Ashford' }],
+];
+const ABSENT: [string, OtherKey][] = [['Umber Pottery', 'booking'], ['Kettle Corner', 'site'], ['Wren House Inn', 'help'], ['Ember Coffee', 'listing'], ['Zephyr Sailing', 'site'], ['Indigo Dance', 'help']];
+const SILENT: [string, OtherKey][] = [['Granite Auto Repair', 'booking'], ['Silverleaf Spa', 'booking'], ['Pinnacle Fitness', 'booking'], ['Rosewood Interiors', 'listing']];
 
-/** Stands in for a real request to System B. */
-export function demoLookup(accounts: Account[]): (id: string, failedBefore: number) => Lookup {
-  const byId = new Map(accounts.map((a) => [a.id, a]));
-  return (id, failedBefore) => (failedBefore < (SLOW[id] ?? 0) ? { ok: false } : { ok: true, account: byId.get(id) ?? null });
-}
+/** What the booking app sends for anybody it can't find: its own account. */
+export const HOUSE: Rec = { system: 'booking', id: 'bk-0001', shared: null, name: 'Booking App Test Account', phone: '(212) 555-0100', city: 'Fairview' };
 
-/** Both systems, and the links the old script left behind, before these rules ran. */
 export function rawData(): State {
-  const customers: Customer[] = [], accounts: Account[] = [], links: Link[] = [];
-  const both = (name: string, more: { b?: Partial<Account> | null; a?: Partial<Customer>; id?: boolean } = {}) => {
-    const n = customers.length;
-    customers.push({ id: cid(n), name, phone: phone(n), city: city(n), accountId: more.id ? aid(n) : null, ...more.a });
-    // B keeps its place in the numbering even when it has nobody to match.
-    accounts.push(more.b === null
-      ? { id: aid(n), name: `${FIRST[(n * 3) % 20]} Holdings ${n}`, phone: phone(n + 400), city: city(n + 1) }
-      : { id: aid(n), name, phone: phone(n), city: city(n), ...more.b });
-    return n;
+  const customers: Customer[] = NAMES.map((name, n) => ({ id: `C-${1001 + n}`, shared: name === 'Lantern Books' ? 'TEMP-0419' : `B-${20400 + n * 13}`, was: [], name, phone: `(212) 555-01${String(n + 10).padStart(2, '0')}`, city: CITIES[n % CITIES.length] }));
+  const records: Rec[] = OTHERS.flatMap(({ key }) => customers.flatMap((c, n) => {
+    if (ABSENT.some(([a, k]) => a === c.name && k === key)) return [];
+    const lost = LOST.find(([a, k]) => a === c.name && k === key);
+    return [{ system: key, id: ID[key](n), shared: lost ? null : c.shared, name: c.name, phone: c.phone, city: c.city, ...lost?.[2] }];
+  }));
+  // Two different bakeries, same name, and neither site says which is which.
+  records.push({ system: 'site', id: 'site-9001', shared: null, name: 'Maple Street Bakery', phone: '(212) 555-0188', city: 'Lakemont' }, HOUSE);
+  const old = (name: string, k: OtherKey, really: string): Link => ({ customerId: idOf(name), system: k, recordId: recordFor(really, k), how: 'name', by: 'Old script', at: STARTED });
+  const links = [old('The Oak Room', 'booking', 'Oak Room Supply'), old('Copper Pot Diner', 'help', 'Copper Pot Wholesale')];
+  let s: State = {
+    customers, records, links, rejected: [], unanswered: SILENT.map(([a, k]) => `${idOf(a)}|${k}`), events: [],
+    bookings: customers.map((c, n) => { const bookedAt = Array.from({ length: 1 + (n % 4) }, (_, i) => `2026-10-${String(10 + i * 3 + (n % 5)).padStart(2, '0')}T14:00:00.000Z`); return { customerId: c.id, bookedAt, report: { count: bookedAt.length, asOf: STARTED } }; }),
   };
-  const old = (c: number, a: number) => links.push({
-    id: links.length + 1, customerId: cid(c), accountId: aid(a), method: 'old-name-match', madeAt: STARTED, approvedBy: null, approvedAt: null, undoneBy: null, undoneAt: null,
-  });
-
-  let k = 0;
-  const made = () => { const i = k++; return `${FIRST[i % 20]} ${SECOND[Math.floor(i / 20)]}`; };
-
-  // 140 with a good ID. Some are spelled differently, which must not matter.
-  for (let i = 0; i < 140; i++) { const name = made(); both(name, { id: true, b: i % 11 === 5 ? { name: `${name} LLC` } : {} }); }
-
-  // The old script's wrong links: a similar name, and somebody else's account.
-  const room = both('The Oak Room', { id: true, a: { city: 'Fairview' }, b: { city: 'Fairview' } });
-  const supply = both('Oak Room Supply', { id: true, a: { city: 'Lakemont' }, b: { city: 'Lakemont' } });
-  old(room, supply);
-  const harbor = both('Harbor Lights Cafe', { a: { city: 'Millbrook' }, b: null });
-  const lights = both('Harbor Lights Electric', { id: true, a: { city: 'Ashford' }, b: { city: 'Ashford' } });
-  old(harbor, lights);
-  // Nobody lists this ID, so only the details give it away.
-  const summit = both('Summit Physical Therapy', { b: null });
-  const sports = both('Cedar Hill Books', { b: { name: 'Summit Sports Therapy', phone: phone(501), city: 'Easton Ridge' } });
-  old(summit, sports);
-  // Made by name too, and right. An audit has to ask about these as well.
-  for (const name of ['Willow Creek Kennels', 'Brightside Tutoring', 'Old Mill Coffee']) { const n = both(name); old(n, n); }
-
-  // Two different businesses with exactly the same name, and no ID on either.
-  both('Maple Street Bakery', { a: { city: 'Fairview' }, b: { city: 'Fairview' } });
-  both('Maple Street Bakery', { a: { city: 'Lakemont' }, b: { city: 'Lakemont' } });
-
-  // One ID typed on two customers.
-  const first = both('Riverbend Yoga', { id: true });
-  both('Riverbend Yoga Studio', { a: { accountId: aid(first) }, b: null });
-
-  // IDs that System B does not have.
-  for (const name of ['Blue Heron Framing', 'Stonegate Pharmacy', 'Golden Hour Photo']) both(name, { a: { accountId: `A-90${customers.length}` } });
-
-  // No ID. The name is the same, or nearly, or belongs to somebody else.
-  for (let i = 0; i < 24; i++) both(made());
-  for (const [a, b] of [['Bluebird Books', 'Bluebird Book Shop'], ['Cobalt Cycles', 'Cobalt Cycles and Repair'], ['Dogwood Daycare', 'Dogwood Child Daycare'], ['Evergreen Lawn', 'Evergreen Lawn Care LLC'], ['Foxtail Florist', 'Foxtail Florist Inc']]) both(a, { b: { name: b } });
-  for (const [a, b] of [['Juniper Grove Dental', 'Juniper Grove Design'], ['Lighthouse Legal', 'Lighthouse Lending'], ['Pioneer Pest Control', 'Pioneer Access Control'], ['Red Barn Antiques', 'Red Barn Brewing']]) {
-    const n = customers.length; both(a, { b: { name: b, phone: phone(n + 300), city: city(n + 2) } });
-  }
-  // In one system and not the other.
-  while (customers.length < 200) both(['Tamarack Tile', 'Velvet Lane Salon', 'Wren House Inn', 'Yellow Door Studio', 'Zephyr Sailing', 'Umber Pottery', 'Saffron Table', 'Peregrine Travel', 'Nutmeg Catering', 'Moss Garden Spa', 'Lantern Press', 'Kettle Corner', 'Indigo Dance', 'Hickory Smokehouse'][customers.length % 14], { b: null });
-
-  return { customers, accounts, links, rejected: [], waiting: {}, events: links.map((l, i) => ({ id: i + 1, at: STARTED, who: 'Old script', what: 'Linked by name', customerId: l.customerId, accountId: l.accountId })) };
+  for (const l of links) s = note(s, { at: l.at, who: l.by, what: 'Linked by name', kind: 'linked', customerId: l.customerId, system: l.system, recordId: l.recordId });
+  return s;
 }
-
 /** What a visitor sees first: matching has run once. */
-export function startingState(at: string): State {
-  const s = rawData();
-  return runMatching(s, demoLookup(s.accounts), at);
-}
+export const startingState = (now: string) => runMatching(rawData(), now);
